@@ -27,15 +27,31 @@ i.x{filter:grayscale(1);opacity:.35}
 .big{font-size:32px;font-weight:700}
 i.now{animation:lose .6s 4 alternate}
 @keyframes lose{from{filter:none;opacity:1;transform:scale(1.5)}}
+/* Seletor da campanha: 50 níveis com rolagem independente. */
+.campaign-panel{max-height:100%;min-height:0;gap:12px}
+.campaign-summary{font-size:14px;opacity:.86}
+.level-grid{width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;overflow-y:auto;overflow-x:hidden;min-height:0;padding:4px 4px 9px;box-sizing:border-box;overscroll-behavior:contain;scrollbar-width:thin}
+.level-grid button{border-radius:10px;min-height:58px;padding:6px 2px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;box-shadow:0 3px 0 #a97f00;font-size:19px}
+.level-grid button small{font-size:12px;line-height:1.2}
+.level-grid button.completed{background:#d5e5fc;color:#17214d;box-shadow:0 3px 0 #8297b9}
+.level-grid button.current{outline:2px solid #fff;outline-offset:1px}
+.level-grid button:disabled{color:#a4b6de;background:#243766;box-shadow:0 3px 0 #142348;opacity:.72;cursor:default}
+.campaign-actions{width:100%;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.campaign-actions button{padding:10px 14px}
+.home-progress{z-index:1;font-weight:700;color:#fff;text-shadow:0 2px 4px #000;font-size:15px}
+@media(max-height:450px){.campaign-panel{gap:7px;padding:10px}.level-grid{grid-template-columns:repeat(10,minmax(0,1fr));gap:7px}.level-grid button{min-height:42px;font-size:16px}.campaign-summary{font-size:12px}}
 </style>
 </head>
 <body>
 <div id="ui"></div>
 <script src="three.min.js"></script>
+<script src="campaign.js"></script>
 <script>
 const ui=document.getElementById('ui');
 const T={k:['Cavaleiro','🛡️',45,14,.9,3,1.3],t:['TNT','🧨',30,90,0,3.8,1.3],c:['Cupido','🏹',120,9,1.3,0,99],g:['Ganso','🪿',35,5,.7,3.4,1.1],G:['Gigante','💪',480,30,1.6,1.5,2.8]};
-let level=1;try{level=+localStorage.getItem('woa')||1}catch(e){}
+let progress=Campaign.normalize({});
+try{progress=Campaign.load(localStorage)}catch(e){}
+let level=progress.unlocked;
 let nick='Você';try{nick=localStorage.getItem('woa-nome')||nick}catch(e){}
 const esc=t=>t.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 function profile(){
@@ -151,9 +167,30 @@ function show(html,solid){ui.innerHTML=html;ui.style.background=solid?'#0b1a4a':
 function home(){
   show(`<h1 id="title">War of Armies</h1>
   <svg id="swords" aria-hidden="true"><defs><pattern id="p" width="96" height="96" patternUnits="userSpaceOnUse"><g fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" opacity=".7"><path id="s" transform="translate(24 24) rotate(35)" d="M0-19L4-12V8H11V12H3V19H-3V12H-11V8H-4V-12Z"/><use href="#s" x="48" y="48"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#p)"/></svg>
-  <button id="start" aria-label="Entrar na batalha"><svg viewBox="0 0 64 48" width="90" stroke="#17214d" stroke-width="5" stroke-linecap="round" fill="none"><path d="M12 4L46 38M52 4L18 38M38 44L52 30M26 44L12 30M46 38l8 8M18 38l-8 8"/></svg></button><button id="prof" style="z-index:1">Mudar perfil</button>`,true);
+  <button id="start" aria-label="Entrar na batalha"><svg viewBox="0 0 64 48" width="90" stroke="#17214d" stroke-width="5" stroke-linecap="round" fill="none"><path d="M12 4L46 38M52 4L18 38M38 44L52 30M26 44L12 30M46 38l8 8M18 38l-8 8"/></svg></button><div class="home-progress">Campanha: ${progress.completed}/${Campaign.MAX_LEVEL} concluídos</div><button id="prof" style="z-index:1">Mudar perfil</button>`,true);
   prof.onclick=profile;
-  start.onclick=()=>{army=['k','t'];foe=['k','t'];hearts=[3,3];round=1;choose()}}
+  start.onclick=levelMenu}
+function levelMenu(){
+  const complete=progress.completed,unlocked=progress.unlocked;
+  const buttons=Array.from({length:Campaign.MAX_LEVEL},(_,i)=>{
+    const n=i+1,done=n<=complete,available=Campaign.canPlay(n,progress);
+    const label=done?'Concluído':available?'Disponível':'Bloqueado';
+    return `<button class="${done?'completed':''} ${n===unlocked&&!done?'current':''}" data-level="${n}" aria-label="Nível ${n}, ${label}" ${available?'':'disabled'}><span>${n}</span><small>${done?'✓':available?'▶':'🔒'}</small></button>`
+  }).join('');
+  show(`<div class="panel campaign-panel"><h2>Campanha</h2>
+    <div class="campaign-summary">${complete} de ${Campaign.MAX_LEVEL} níveis concluídos<br>${complete===Campaign.MAX_LEVEL?'Campanha concluída! Repita qualquer nível.':'Próximo desafio: nível '+unlocked+' · '+Campaign.stage(unlocked).difficulty}</div>
+    <div class="level-grid">${buttons}</div><button id="level-back">Voltar</button></div>`,true);
+  ui.querySelector('#level-back').onclick=home;
+  ui.querySelectorAll('[data-level]:not(:disabled)').forEach(b=>b.onclick=()=>startLevel(Number(b.dataset.level)));
+  const current=ui.querySelector('.level-grid .current');if(current)current.scrollIntoView({block:'nearest'});
+}
+function startLevel(n){
+  if(!Campaign.canPlay(n,progress))return;
+  level=n;fighting=false;time=0;army=['k','t'];foe=Campaign.stage(n).initial.slice();hearts=[3,3];round=1;choose();
+}
+function leaveBattle(){
+  fighting=false;army=[];foe=[];place();levelMenu();
+}
 function draw(giant=true){const types=['k','t','c','g'].sort(()=>Math.random()-.5).slice(0,3);
   if(giant&&level>=30&&Math.random()<.35)types[R(3)]='G';
   return types.map(k=>[k,k=='G'?1:k=='g'?2+R(3):k=='c'?1+R(2):1+R(3)])}
@@ -167,7 +204,7 @@ function choose(pick=1){
 /* a IA também escolhe 3 cartas; em níveis altos escolhe melhor */
 function reinforce(){const value={k:2,t:2.5,c:2.5,g:1,G:9};
   let giant=Math.random()<.5;
-  for(let i=0;i<3;i++){const c=draw(giant);if(Math.random()<.2+level/70)c.sort((a,b)=>value[b[0]]*b[1]-value[a[0]]*a[1]);const[k,n]=c[0];if(k=='G')giant=false;foe.push(...Array(n).fill(k))}}
+  for(let i=0;i<3;i++){const c=draw(giant);if(Math.random()<Campaign.stage(level).botPreference)c.sort((a,b)=>value[b[0]]*b[1]-value[a[0]]*a[1]);const[k,n]=c[0];if(k=='G')giant=false;foe.push(...Array(n).fill(k))}}
 function announce(){
   place();
   const name=['Primeiro Round','Segundo Round','Terceiro Round'][round-1]||'Rodada Extra';
@@ -179,10 +216,21 @@ function end(w){
   if(w>=0)hearts[1-w]--;
   const over=!hearts[0]||!hearts[1]||(round>=3&&hearts[0]!=hearts[1]);
   let title=w<0?'Empate no round':w?'bot 123 venceu o round':'Você venceu o round';
-  if(over){const won=hearts[0]>hearts[1];title=won?'Vitória!':'Derrota';
-    if(won&&level<50){level++;try{localStorage.setItem('woa',level)}catch(e){}}}
-  show(hud()+`<div class="panel"><h2>${title}</h2><div class="big">${esc(nick)} ${life(0,w==1)}</div><div class="big">bot 123 ${life(1,w==0)}</div><div>${w<0?'Ninguém perdeu coração':(w?esc(nick):'bot 123')+' perdeu 1 coração'}</div><button id="next">${over?'Voltar ao início':'Próximo round'}</button></div>`);
-  next.onclick=()=>{if(over){army=[];foe=[];place();home()}else{round++;choose()}}}
+  const won=over&&hearts[0]>hearts[1];
+  if(over){
+    title=won?'Vitória!':'Derrota';
+    if(won){
+      progress=Campaign.win(level,progress);
+      try{progress=Campaign.save(localStorage,progress)}catch(e){}
+      if(level===Campaign.MAX_LEVEL)title='Campanha concluída!';
+    }
+  }
+  const nextText=!over?'Próximo round':won&&level<Campaign.MAX_LEVEL?'Próximo nível':won?'Repetir nível':'Tentar novamente';
+  const summary=over&&won&&level<Campaign.MAX_LEVEL?`Nível ${level} concluído · Nível ${level+1} disponível`:w<0?'Ninguém perdeu coração':(w?esc(nick):'bot 123')+' perdeu 1 coração';
+  show(hud()+`<div class="panel"><h2>${title}</h2><div class="big">${esc(nick)} ${life(0,w==1)}</div><div class="big">bot 123 ${life(1,w==0)}</div><div>${summary}</div><div class="campaign-actions"><button id="next">${nextText}</button>${over?'<button id="level-list">Escolher nível</button>':''}</div></div>`);
+  ui.querySelector('#next').onclick=()=>{if(!over){round++;choose()}else{startLevel(won&&level<Campaign.MAX_LEVEL?level+1:level)}};
+  if(over)ui.querySelector('#level-list').onclick=leaveBattle;
+}
 home();
 </script>
 </body>
