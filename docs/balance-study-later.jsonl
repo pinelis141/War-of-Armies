@@ -1,0 +1,21 @@
+{"name":"proposta","level":10,"style":"random","picks":3,"n":24,"win":18,"draw":0,"pct":75,"rounds":3,"seconds":25}
+{"name":"proposta","level":10,"style":"greedy","picks":3,"n":24,"win":22,"draw":0,"pct":92,"rounds":3,"seconds":23.8}
+{"name":"ajuda após 2 derrotas","level":10,"style":"random","picks":3,"n":24,"win":24,"draw":0,"pct":100,"rounds":3,"seconds":13.8}
+{"name":"proposta","level":15,"style":"random","picks":3,"n":24,"win":14,"draw":0,"pct":58,"rounds":3.04,"seconds":30}
+{"name":"proposta","level":15,"style":"greedy","picks":3,"n":24,"win":22,"draw":0,"pct":92,"rounds":3,"seconds":24.1}
+{"name":"ajuda após 2 derrotas","level":15,"style":"random","picks":3,"n":24,"win":24,"draw":0,"pct":100,"rounds":3,"seconds":16.6}
+{"name":"proposta","level":20,"style":"random","picks":3,"n":24,"win":8,"draw":0,"pct":33,"rounds":3,"seconds":28.8}
+{"name":"proposta","level":20,"style":"greedy","picks":3,"n":24,"win":21,"draw":0,"pct":88,"rounds":3,"seconds":21.5}
+{"name":"ajuda após 2 derrotas","level":20,"style":"random","picks":3,"n":24,"win":24,"draw":0,"pct":100,"rounds":3,"seconds":17.3}
+{"name":"proposta","level":25,"style":"random","picks":3,"n":16,"win":3,"draw":0,"pct":19,"rounds":3,"seconds":29.5}
+{"name":"proposta","level":25,"style":"greedy","picks":3,"n":16,"win":8,"draw":0,"pct":50,"rounds":3,"seconds":22}
+{"name":"ajuda após 2 derrotas","level":25,"style":"random","picks":3,"n":16,"win":15,"draw":0,"pct":94,"rounds":3,"seconds":23.2}
+{"name":"proposta","level":30,"style":"random","picks":3,"n":16,"win":6,"draw":0,"pct":38,"rounds":3,"seconds":35}
+{"name":"proposta","level":30,"style":"greedy","picks":3,"n":16,"win":12,"draw":0,"pct":75,"rounds":3.06,"seconds":28.5}
+{"name":"ajuda após 2 derrotas","level":30,"style":"random","picks":3,"n":16,"win":10,"draw":0,"pct":63,"rounds":3,"seconds":29.4}
+{"name":"proposta","level":40,"style":"random","picks":3,"n":16,"win":9,"draw":0,"pct":56,"rounds":3,"seconds":33.3}
+{"name":"proposta","level":40,"style":"greedy","picks":3,"n":16,"win":14,"draw":0,"pct":88,"rounds":3,"seconds":24.3}
+{"name":"ajuda após 2 derrotas","level":40,"style":"random","picks":3,"n":16,"win":10,"draw":0,"pct":63,"rounds":3,"seconds":25.5}
+{"name":"proposta","level":50,"style":"random","picks":3,"n":16,"win":5,"draw":0,"pct":31,"rounds":3,"seconds":30.5}
+{"name":"proposta","level":50,"style":"greedy","picks":3,"n":16,"win":16,"draw":0,"pct":100,"rounds":3,"seconds":34.3}
+{"name":"ajuda após 2 derrotas","level":50,"style":"random","picks":3,"n":16,"win":11,"draw":0,"pct":69,"rounds":3,"seconds":28.6}

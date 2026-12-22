@@ -1,0 +1,13 @@
+{"name":"antigo","level":1,"style":"random","picks":3,"n":40,"win":21,"draw":0,"pct":53,"rounds":3,"seconds":26.4}
+{"name":"proposta","level":1,"style":"random","picks":3,"n":40,"win":40,"draw":0,"pct":100,"rounds":3,"seconds":13.7}
+{"name":"antigo 1 carta","level":1,"style":"random","picks":1,"n":40,"win":0,"draw":0,"pct":0,"rounds":3,"seconds":14.9}
+{"name":"antigo 2 cartas","level":1,"style":"random","picks":2,"n":40,"win":2,"draw":0,"pct":5,"rounds":3,"seconds":24.2}
+{"name":"antigo estratégico","level":1,"style":"greedy","picks":3,"n":40,"win":32,"draw":0,"pct":80,"rounds":3.02,"seconds":25.8}
+{"name":"antigo","level":2,"style":"random","picks":3,"n":40,"win":15,"draw":0,"pct":38,"rounds":3,"seconds":27.2}
+{"name":"proposta","level":2,"style":"random","picks":3,"n":40,"win":39,"draw":0,"pct":98,"rounds":3,"seconds":20.5}
+{"name":"antigo","level":3,"style":"random","picks":3,"n":40,"win":19,"draw":0,"pct":48,"rounds":3,"seconds":29.6}
+{"name":"proposta","level":3,"style":"random","picks":3,"n":40,"win":34,"draw":0,"pct":85,"rounds":3.02,"seconds":23.4}
+{"name":"antigo","level":5,"style":"random","picks":3,"n":40,"win":15,"draw":0,"pct":38,"rounds":3,"seconds":31}
+{"name":"proposta","level":5,"style":"random","picks":3,"n":40,"win":40,"draw":0,"pct":100,"rounds":3,"seconds":24.1}
+{"name":"antigo","level":10,"style":"random","picks":3,"n":40,"win":16,"draw":0,"pct":40,"rounds":3,"seconds":28.6}
+{"name":"proposta","level":10,"style":"random","picks":3,"n":40,"win":31,"draw":0,"pct":78,"rounds":3,"seconds":27.4}

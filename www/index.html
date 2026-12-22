@@ -20,6 +20,7 @@ button{font:700 16px system-ui;border:0;border-radius:14px;background:#ffd21f;co
 .cards button{flex:1;min-height:150px;padding:8px}
 .cards b{display:block;font-size:42px}
 .cards button{min-width:0;overflow-wrap:anywhere}.card-stats{display:block;margin-top:8px;font-size:11px;font-weight:600;line-height:1.3;opacity:.85}
+.card-progress{color:#dce8ff;font-size:13px;font-weight:600;line-height:1.35;text-align:center;margin:0}.assist-note{color:#ffd21f;font-size:13px;line-height:1.3;font-weight:700}
 #hud{position:absolute;top:8px;left:10px;right:10px;display:flex;justify-content:space-between;font-weight:700;text-shadow:0 1px 3px #000}
 .panel{background:#0b1a4ae8;border-radius:18px;padding:18px;max-width:520px;width:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:14px}
 #hud{font-size:20px}
@@ -55,6 +56,8 @@ const T=BattleRules.UNITS;
 let progress=Campaign.normalize({});
 try{progress=Campaign.load(localStorage)}catch(e){}
 let level=progress.unlocked;
+let attempts={};try{attempts=Campaign.loadAttempts(localStorage)}catch(e){}
+let activeStage=Campaign.stage(level,attempts[level]||0);
 let nick='Você';try{nick=localStorage.getItem('woa-nome')||nick}catch(e){}
 const esc=t=>t.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 function profile(){
@@ -184,7 +187,7 @@ function levelMenu(){
     return `<button class="${done?'completed':''} ${n===unlocked&&!done?'current':''}" data-level="${n}" aria-label="Nível ${n}, ${label}" ${available?'':'disabled'}><span>${n}</span><small>${done?'✓':available?'▶':'🔒'}</small></button>`
   }).join('');
   show(`<div class="panel campaign-panel"><h2>Campanha</h2>
-    <div class="campaign-summary">${complete} de ${Campaign.MAX_LEVEL} níveis concluídos<br>${complete===Campaign.MAX_LEVEL?'Campanha concluída! Repita qualquer nível.':'Próximo desafio: nível '+unlocked+' · '+Campaign.stage(unlocked).difficulty}<br>${unlocked<5?'🐉 Dragão Bebê desbloqueia no nível 5':unlocked===5?'🐉 Dragão Bebê disponível!':''}</div>
+    <div class="campaign-summary">${complete} de ${Campaign.MAX_LEVEL} níveis concluídos<br>${complete===Campaign.MAX_LEVEL?'Campanha concluída! Repita qualquer nível.':'Próximo desafio: nível '+unlocked+' · '+Campaign.stage(unlocked).difficulty}<br>${unlocked<5?'🐉 Dragão Bebê desbloqueia no nível 5':unlocked===5?'🐉 Dragão Bebê disponível!':''}${Campaign.stage(unlocked,attempts[unlocked]||0).assist?'<div class="assist-note">Reforço de recuperação disponível neste nível</div>':''}</div>
     <div class="level-grid">${buttons}</div><button id="level-back">Voltar</button></div>`,true);
   ui.querySelector('#level-back').onclick=home;
   ui.querySelectorAll('[data-level]:not(:disabled)').forEach(b=>b.onclick=()=>startLevel(Number(b.dataset.level)));
@@ -192,7 +195,7 @@ function levelMenu(){
 }
 function startLevel(n){
   if(!Campaign.canPlay(n,progress))return;
-  level=n;fighting=false;time=0;army=['k','t'];foe=Campaign.stage(n).initial.slice();hearts=[3,3];round=1;choose();
+  level=n;activeStage=Campaign.stage(n,attempts[n]||0);fighting=false;time=0;army=activeStage.player.slice();foe=activeStage.initial.slice();hearts=[3,3];round=1;choose();
 }
 function leaveBattle(){
   fighting=false;army=[];foe=[];place();levelMenu();
@@ -201,14 +204,17 @@ function draw(giant=true,forceDragon=false){return BattleRules.drawCards(level,{
 function choose(pick=1){
   place();
   const cards=draw(true,level===5&&round===1&&pick===1);
-  show(hud()+`<div class="panel"><h2>Carta ${pick} de 3</h2><div>Seu exército: ${count(army)||'vazio'}</div><div class="cards">${cards.map(([k,n])=>`<button><b>${T[k][1]}</b><span>${n} ${T[k][0]}</span><small class="card-stats">${T[k][2]} HP · ${T[k][3]} dano</small></button>`).join('')}</div>${pick>1?'<button id="go">Lutar agora</button>':''}</div>`);
+  const help=activeStage.assist?'<p class="assist-note">Reforço de recuperação ativo</p>':'';
+  const tip=pick===1&&Campaign.tip(level)?`<p class="card-progress">${Campaign.tip(level)}</p>`:'';
+  show(hud()+`<div class="panel"><h2>Escolha ${pick} de 3</h2><p class="card-progress">Adversário: ${Campaign.botCardLabel(activeStage)} carta(s) por rodada</p>${help}<div>Seu exército: ${count(army)||'vazio'}</div><div class="cards">${cards.map(([k,n])=>`<button><b>${T[k][1]}</b><span>${n} ${T[k][0]}</span><small class="card-stats">${T[k][2]} HP · ${T[k][3]} dano</small></button>`).join('')}</div>${tip}<p class="card-progress">${pick<3?'Escolha uma das cartas para continuar.':'A batalha começa após esta escolha.'}</p></div>`);
+  let selected=false;
   const fight=()=>{reinforce();announce()};
-  if(pick>1)go.onclick=fight;
-  ui.querySelectorAll('.cards button').forEach((b,i)=>b.onclick=()=>{const[k,n]=cards[i];army.push(...Array(n).fill(k));pick<3?choose(pick+1):fight()})}
-/* a IA também escolhe 3 cartas; em níveis altos escolhe melhor */
+  ui.querySelectorAll('.cards button').forEach((b,i)=>b.onclick=()=>{if(selected)return;selected=true;const[k,n]=cards[i];army.push(...Array(n).fill(k));pick<3?choose(pick+1):fight()})}
+/* A IA recebe o número de cartas definido pela fase, nunca mais que o jogador. */
 function reinforce(){const value=BattleRules.AI_VALUES;
   let giant=Math.random()<.5;
-  for(let i=0;i<3;i++){const c=draw(giant);if(Math.random()<Campaign.stage(level).botPreference)c.sort((a,b)=>value[b[0]]*b[1]-value[a[0]]*a[1]);const[k,n]=c[0];if(k=='G')giant=false;foe.push(...Array(n).fill(k))}}
+  const cardCount=Campaign.botCardCount(activeStage);
+  for(let i=0;i<cardCount;i++){const c=draw(giant);if(Math.random()<activeStage.botPreference)c.sort((a,b)=>value[b[0]]*b[1]-value[a[0]]*a[1]);const[k,n]=c[0];if(k=='G')giant=false;foe.push(...Array(n).fill(k))}}
 function announce(){
   place();
   const name=['Primeiro Round','Segundo Round','Terceiro Round'][round-1]||'Rodada Extra';
@@ -225,13 +231,15 @@ function end(w){
     title=won?'Vitória!':'Derrota';
     if(won){
       progress=Campaign.win(level,progress);
+      attempts=Campaign.clearDefeats(level,attempts);
       try{progress=Campaign.save(localStorage,progress)}catch(e){}
       if(level===Campaign.MAX_LEVEL)title='Campanha concluída!';
-    }
+    }else{attempts=Campaign.defeat(level,attempts)}
+    try{attempts=Campaign.saveAttempts(localStorage,attempts)}catch(e){}
   }
   const nextText=!over?'Próximo round':won&&level<Campaign.MAX_LEVEL?'Próximo nível':won?'Repetir nível':'Tentar novamente';
   const summary=over&&won&&level<Campaign.MAX_LEVEL?`Nível ${level} concluído · Nível ${level+1} disponível`:w<0?'Ninguém perdeu coração':(w?esc(nick):'bot 123')+' perdeu 1 coração';
-  show(hud()+`<div class="panel"><h2>${title}</h2><div class="big">${esc(nick)} ${life(0,w==1)}</div><div class="big">bot 123 ${life(1,w==0)}</div><div>${summary}</div><div class="campaign-actions"><button id="next">${nextText}</button>${over?'<button id="level-list">Escolher nível</button>':''}</div></div>`);
+  show(hud()+`<div class="panel"><h2>${title}</h2><div class="big">${esc(nick)} ${life(0,w==1)}</div><div class="big">bot 123 ${life(1,w==0)}</div><div>${summary}</div>${over&&!won&&(attempts[level]||0)>=2?'<div class="assist-note">A próxima tentativa terá reforços extras e um adversário mais acessível.</div>':''}<div class="campaign-actions"><button id="next">${nextText}</button>${over?'<button id="level-list">Escolher nível</button>':''}</div></div>`);
   ui.querySelector('#next').onclick=()=>{if(!over){round++;choose()}else{startLevel(won&&level<Campaign.MAX_LEVEL?level+1:level)}};
   if(over)ui.querySelector('#level-list').onclick=leaveBattle;
 }

@@ -7,7 +7,7 @@ const block=(start,end)=>html.slice(html.indexOf(start),html.indexOf(end,html.in
 let output='',buttons=[],selectors={},chosen=0,placed=0;
 const memory=new Map();
 const localStorage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v)};
-const context=vm.createContext({Campaign,localStorage,progress:Campaign.load(localStorage),level:1,units:[],army:[],foe:[],hearts:[3,3],round:1,time:0,fighting:false,nick:'Você',esc:String,life:()=>'',hud:()=>'',home:()=>{},choose:()=>{chosen++},place:()=>{placed++},
+const context=vm.createContext({Campaign,localStorage,progress:Campaign.load(localStorage),attempts:Campaign.loadAttempts(localStorage),activeStage:Campaign.stage(1),level:1,units:[],army:[],foe:[],hearts:[3,3],round:1,time:0,fighting:false,nick:'Você',esc:String,life:()=>'',hud:()=>'',home:()=>{},choose:()=>{chosen++},place:()=>{placed++},
  show:h=>{output=h;buttons=[...h.matchAll(/<button class="[^"]*" data-level="(\d+)" aria-label="[^"]*"\s*(disabled)?\s*>/g)].map(m=>({dataset:{level:m[1]},disabled:!!m[2]}));selectors={};},
  ui:{querySelectorAll:()=>buttons.filter(b=>!b.disabled),querySelector:s=>s==='.level-grid .current'?{scrollIntoView(){}}:(selectors[s]??={})}});
 vm.runInContext(block('function levelMenu(){','function draw(')+'\n'+block('function end(w){','\nhome();'),context);
@@ -20,11 +20,19 @@ assert.match(output,/Vitória!/);assert.match(output,/Nível 2 disponível/);
 assert.equal(context.progress.unlocked,2);assert.equal(context.level,1);
 selectors['#next'].onclick();assert.equal(context.level,2);
 context.round=3;context.hearts=[1,3];context.end(1);
-assert.match(output,/Derrota/);assert.equal(context.progress.unlocked,2);
+assert.match(output,/Derrota/);assert.equal(context.progress.unlocked,2);assert.equal(context.attempts[2],1);
+context.startLevel(2);context.round=3;context.hearts=[1,3];context.end(1);
+assert.equal(context.attempts[2],2);
+assert.equal(Campaign.loadAttempts(localStorage)[2],2);
+context.startLevel(2);assert.equal(context.activeStage.assist,1);
+assert.equal(context.army.length,4);
+context.round=3;context.hearts=[1,3];context.end(1);
+
 selectors['#level-list'].onclick();assert.equal(buttons.filter(b=>!b.disabled).length,2);
 assert.match(output,/1 de 50 níveis concluídos/);
 buttons[0].onclick();assert.equal(context.level,1);
 context.round=3;context.hearts=[3,2];context.end(0);assert.equal(context.progress.unlocked,2);
+context.startLevel(2);context.round=3;context.hearts=[3,2];context.end(0);assert.equal(context.attempts[2],undefined);assert.equal(context.progress.unlocked,3);
 context.progress=Campaign.normalize({unlocked:50,completed:49});context.startLevel(50);
 context.round=3;context.hearts=[3,2];context.end(0);
 assert.match(output,/Campanha concluída!/);assert.equal(context.progress.completed,50);
