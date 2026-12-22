@@ -19,6 +19,7 @@ button{font:700 16px system-ui;border:0;border-radius:14px;background:#ffd21f;co
 .cards{display:flex;gap:10px;width:100%;max-width:520px}
 .cards button{flex:1;min-height:150px;padding:8px}
 .cards b{display:block;font-size:42px}
+.cards button{min-width:0;overflow-wrap:anywhere}.card-stats{display:block;margin-top:8px;font-size:11px;font-weight:600;line-height:1.3;opacity:.85}
 #hud{position:absolute;top:8px;left:10px;right:10px;display:flex;justify-content:space-between;font-weight:700;text-shadow:0 1px 3px #000}
 .panel{background:#0b1a4ae8;border-radius:18px;padding:18px;max-width:520px;width:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:14px}
 #hud{font-size:20px}
@@ -46,9 +47,11 @@ i.now{animation:lose .6s 4 alternate}
 <div id="ui"></div>
 <script src="three.min.js"></script>
 <script src="campaign.js"></script>
+<script src="battle-rules.js"></script>
+<script src="dragon.js"></script>
 <script>
 const ui=document.getElementById('ui');
-const T={k:['Cavaleiro','🛡️',45,14,.9,3,1.3],t:['TNT','🧨',30,90,0,3.8,1.3],c:['Cupido','🏹',120,9,1.3,0,99],g:['Ganso','🪿',35,5,.7,3.4,1.1],G:['Gigante','💪',480,30,1.6,1.5,2.8]};
+const T=BattleRules.UNITS;
 let progress=Campaign.normalize({});
 try{progress=Campaign.load(localStorage)}catch(e){}
 let level=progress.unlocked;
@@ -89,6 +92,7 @@ function resize(){const w=innerWidth,h=innerHeight;ren.setSize(w,h);cam.aspect=w
 addEventListener('resize',resize);resize();
 
 function model(type,team){
+  if(type==='d'){const dragon=BabyDragon.create(THREE,team);scene.add(dragon);return dragon}
   const g=new THREE.Group(),col=team?0x9e2222:0x1f4a9e,add=(geo,c,x,y,z,p,mt)=>mesh(geo,c,x,y,z,p||g,mt);
   const limb=(x,y,c,r,len)=>{const p=new THREE.Group();p.position.set(x,y,0);g.add(p);add(C(r,r*.75,len),c,0,-len/2,0,p);add(S(r),c,0,0,0,p);return p};
   if(type=='t'){if(!model.tx){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#c4241a';x.fillRect(0,0,128,128);x.fillStyle='#8e160f';for(let i=20;i<128;i+=28)x.fillRect(i,0,4,128);x.fillStyle='#f4ead2';x.fillRect(0,40,128,48);x.fillStyle='#111';x.font='900 44px system-ui';x.textAlign='center';x.fillText('TNT',64,80);model.tx=new THREE.CanvasTexture(c)}
@@ -141,15 +145,17 @@ function step(dt){
     if(u.type=='t'){boom(p);units.forEach(o=>{if(o.team!=u.team&&o.m.position.distanceTo(p)<2.8)hurt(o,d[3])});u.hp=0;u.used=true;drop(u);continue}
     if(u.cd>0)continue;u.cd=d[4];u.atk=.35;
     if(u.type=='c'){const m=mesh(B(.08,.08,.8),0xffe08a,p.x,1.2,p.z);shots.push({m,e,dmg:d[3]})}
+    else if(u.type=='d'){u.m.userData.dragon.jaw.rotation.x=.35;const shot=BabyDragon.createFireball(THREE,u.m,e,d[3]);scene.add(shot.m);shots.push(shot)}
     else if(u.type=='G'){units.forEach(o=>{if(o.team!=u.team&&o.m.position.distanceTo(q)<1.8)hurt(o,d[3])})}
     else{hurt(e,d[3]);p.y=0}
   }
-  for(const u of units){const[a,b,r]=u.m.userData.l,w=u.walk?Math.sin(time*11+u.m.id)*.7:0;a.rotation.x=w;b.rotation.x=-w;u.atk=Math.max(0,(u.atk||0)-dt);if(r)r.rotation.x=u.atk?-2.2*Math.sin(u.atk/.35*Math.PI):-w*.6;u.walk=false}
+  for(const u of units){if(u.type=='d'){BabyDragon.animate(u.m,!!u.walk,u.atk||0,time);u.atk=Math.max(0,(u.atk||0)-dt);u.walk=false;continue}const[a,b,r]=u.m.userData.l,w=u.walk?Math.sin(time*11+u.m.id)*.7:0;a.rotation.x=w;b.rotation.x=-w;u.atk=Math.max(0,(u.atk||0)-dt);if(r)r.rotation.x=u.atk?-2.2*Math.sin(u.atk/.35*Math.PI):-w*.6;u.walk=false}
   /* separa personagens sobrepostos */
-  for(const a of units)for(const b of units)if(a!=b&&a.hp>0&&b.hp>0&&a.type!='c'){const v=a.m.position.clone().sub(b.m.position);v.y=0;const l=v.length();if(l<.7&&l>0)a.m.position.add(v.multiplyScalar((.7-l)/l*.5))}
+  for(const a of units)for(const b of units)if(a!=b&&a.hp>0&&b.hp>0&&a.type!='c'){const v=a.m.position.clone().sub(b.m.position);v.y=0;const l=v.length();const spacing=a.type=='d'||b.type=='d'?1.05:.7;if(l<spacing&&l>0)a.m.position.add(v.multiplyScalar((spacing-l)/l*.5))}
   for(const u of units)if(u.type!='c')for(const k of['x','z'])u.m.position[k]=Math.max(-11.5,Math.min(11.5,u.m.position[k]));
   for(const u of units)if(u.hp>0)follow(u);
   shots=shots.filter(s=>{
+    if(s.kind==='fireball'){const alive=BabyDragon.advanceFireball(THREE,s,dt,hurt);if(!alive)scene.remove(s.m);return alive}
     if(s.boom!==undefined){s.boom+=dt;s.m.scale.setScalar(1+s.boom*6);s.m.material.opacity=Math.max(0,1-s.boom*2.5);if(s.boom<.4)return true}
     else{const t=s.e.m.position.clone().setY(1),v=t.sub(s.m.position);if(v.length()>.5&&s.e.hp>0){s.m.lookAt(s.e.m.position.x,1,s.e.m.position.z);s.m.position.add(v.normalize().multiplyScalar(18*dt));return true}hurt(s.e,s.dmg)}
     scene.remove(s.m);return false});
@@ -178,7 +184,7 @@ function levelMenu(){
     return `<button class="${done?'completed':''} ${n===unlocked&&!done?'current':''}" data-level="${n}" aria-label="Nível ${n}, ${label}" ${available?'':'disabled'}><span>${n}</span><small>${done?'✓':available?'▶':'🔒'}</small></button>`
   }).join('');
   show(`<div class="panel campaign-panel"><h2>Campanha</h2>
-    <div class="campaign-summary">${complete} de ${Campaign.MAX_LEVEL} níveis concluídos<br>${complete===Campaign.MAX_LEVEL?'Campanha concluída! Repita qualquer nível.':'Próximo desafio: nível '+unlocked+' · '+Campaign.stage(unlocked).difficulty}</div>
+    <div class="campaign-summary">${complete} de ${Campaign.MAX_LEVEL} níveis concluídos<br>${complete===Campaign.MAX_LEVEL?'Campanha concluída! Repita qualquer nível.':'Próximo desafio: nível '+unlocked+' · '+Campaign.stage(unlocked).difficulty}<br>${unlocked<5?'🐉 Dragão Bebê desbloqueia no nível 5':unlocked===5?'🐉 Dragão Bebê disponível!':''}</div>
     <div class="level-grid">${buttons}</div><button id="level-back">Voltar</button></div>`,true);
   ui.querySelector('#level-back').onclick=home;
   ui.querySelectorAll('[data-level]:not(:disabled)').forEach(b=>b.onclick=()=>startLevel(Number(b.dataset.level)));
@@ -191,18 +197,16 @@ function startLevel(n){
 function leaveBattle(){
   fighting=false;army=[];foe=[];place();levelMenu();
 }
-function draw(giant=true){const types=['k','t','c','g'].sort(()=>Math.random()-.5).slice(0,3);
-  if(giant&&level>=30&&Math.random()<.35)types[R(3)]='G';
-  return types.map(k=>[k,k=='G'?1:k=='g'?2+R(3):k=='c'?1+R(2):1+R(3)])}
+function draw(giant=true,forceDragon=false){return BattleRules.drawCards(level,{giant,forceDragon})}
 function choose(pick=1){
   place();
-  const cards=draw();
-  show(hud()+`<div class="panel"><h2>Carta ${pick} de 3</h2><div>Seu exército: ${count(army)||'vazio'}</div><div class="cards">${cards.map(([k,n])=>`<button><b>${T[k][1]}</b>${n} ${T[k][0]}</button>`).join('')}</div>${pick>1?'<button id="go">Lutar agora</button>':''}</div>`);
+  const cards=draw(true,level===5&&round===1&&pick===1);
+  show(hud()+`<div class="panel"><h2>Carta ${pick} de 3</h2><div>Seu exército: ${count(army)||'vazio'}</div><div class="cards">${cards.map(([k,n])=>`<button><b>${T[k][1]}</b><span>${n} ${T[k][0]}</span><small class="card-stats">${T[k][2]} HP · ${T[k][3]} dano</small></button>`).join('')}</div>${pick>1?'<button id="go">Lutar agora</button>':''}</div>`);
   const fight=()=>{reinforce();announce()};
   if(pick>1)go.onclick=fight;
   ui.querySelectorAll('.cards button').forEach((b,i)=>b.onclick=()=>{const[k,n]=cards[i];army.push(...Array(n).fill(k));pick<3?choose(pick+1):fight()})}
 /* a IA também escolhe 3 cartas; em níveis altos escolhe melhor */
-function reinforce(){const value={k:2,t:2.5,c:2.5,g:1,G:9};
+function reinforce(){const value=BattleRules.AI_VALUES;
   let giant=Math.random()<.5;
   for(let i=0;i<3;i++){const c=draw(giant);if(Math.random()<Campaign.stage(level).botPreference)c.sort((a,b)=>value[b[0]]*b[1]-value[a[0]]*a[1]);const[k,n]=c[0];if(k=='G')giant=false;foe.push(...Array(n).fill(k))}}
 function announce(){

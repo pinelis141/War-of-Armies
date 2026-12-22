@@ -1,6 +1,6 @@
 {
   "name": "war-of-armies",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "dependencies": {
     "@capacitor/android": "^6.2.0",
@@ -10,6 +10,6 @@
     "@capacitor/cli": "^6.2.0"
   },
   "scripts": {
-    "test": "node tests/campaign.test.cjs && node tests/campaign-ui.test.cjs"
+    "test": "node tests/campaign.test.cjs && node tests/campaign-ui.test.cjs && node tests/battle-rules.test.cjs && node tests/dragon.test.cjs"
   }
 }
